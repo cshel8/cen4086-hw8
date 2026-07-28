@@ -1,0 +1,30 @@
+TO: Sandpiper Owner
+RE: Adding a Language Model to the Support Agent
+
+Replacing the scripted planner with a real language model would mainly change the 
+`plan()` function in `planner.mjs`. Instead of using predefined rules to decide 
+what action to take, `plan()` would send the current goal, role, observations, 
+available tools, and conversation to a language model, which would return the next 
+action. This would make the agent more flexible, but it would also introduce new 
+risks. A language model could choose the wrong tool, provide incorrect or 
+incomplete arguments, be influenced by malicious prompt injection, and each 
+request would add both cost and response time.
+
+Most of the guardrails would stay the same because they work regardless of whether 
+the planner is scripted or powered by a language model. The allowlist is structural 
+because it only allows each role to use approved tools. The approval gate is also 
+structural because only a human can approve write actions. The step budget is 
+structural because it limits how many actions the agent can take before stopping. 
+The server-side confirmed check is structural because it verifies that requests 
+are properly approved before allowing any database changes. The trace is different 
+because it is advisory rather than structural. It records what happened for later 
+review but does not stop an action from occurring.
+
+I would recommend allowing the read-only role to run unattended overnight because 
+it can only perform read operations and cannot create support tickets. I would 
+also allow the support-agent role to run unattended for read-only missions, such 
+as checking order status or summarizing customer notes, since those missions never 
+perform write operations. However, I would not allow the refund mission to run 
+unattended because it requires human approval before creating a support ticket. 
+This is supported by the mission transcripts, which show that read-only tasks 
+complete successfully while write operations stop and wait for human approval.
